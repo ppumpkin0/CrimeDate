@@ -1,5 +1,6 @@
 # CDATA: Crime Data Operating System
 
+
 A terminal-based simulation of a police records management system (RMS), written in pure Python. It behaves like a tiny "operating system": you boot it, log in with a badge number and PIN, and work inside a command shell where every action runs against a database of people, cases, evidence, and reports.
 
 > **All demo data is fictional.** CDATA is a learning and simulation project, not a production system. 
@@ -161,3 +162,6 @@ This is a simulation, so several things a real system needs are intentionally mi
 
 - Python 3.8 or newer
 - Any terminal that supports ANSI colors (nearly all do; Windows 10+ terminals work)
+
+
+Inspired by FarhaKousar1601/Criminal-DBMS; all code and data are original.
