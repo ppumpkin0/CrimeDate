@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
-"""Beyond the Crime web server (stdlib only). Run: python3 server.py  ->  http://127.0.0.1:8000
-Reuses DB/ROLES from database.py and the name pools in mockdata.py."""
+"""Run: python3 server.py  ->  http://127.0.0.1:8000"""
 import getpass, json, os, random, re, secrets, sqlite3, time
 from datetime import datetime, timedelta
 from http.server import BaseHTTPRequestHandler, HTTPServer
