@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Run: python3 server.py  ->  http://127.0.0.1:8000"""
 import getpass, json, os, random, re, secrets, sqlite3, time
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from urllib.parse import parse_qs, urlparse
 
@@ -54,11 +54,13 @@ def req(d, *keys):
 
 
 def isodate(v):
-    try:
-        if v:
-            datetime.strptime(v, "%Y-%m-%d")
-    except ValueError:
-        raise ValueError("Dates must be YYYY-MM-DD")
+    if v:
+        try:
+            dt = datetime.strptime(v, "%Y-%m-%d").date()
+        except ValueError:
+            raise ValueError("Dates must be YYYY-MM-DD")
+        if dt > date.today():
+            raise ValueError("Date cannot be in the future")
     return v
 
 
@@ -124,7 +126,7 @@ def login(d):
 
 def stats(s, d):
     return dict(
-        people=db.q("SELECT COUNT(*) FROM persons")[0][0], vehicles=db.q("SELECT COUNT(*) FROM vehicles")[0][0],
+        people=db.q("SELECT COUNT(*) FROM persons WHERE deleted=0")[0][0], vehicles=db.q("SELECT COUNT(*) FROM vehicles")[0][0],
         open_cases=db.q("SELECT COUNT(*) FROM cases WHERE status='OPEN'")[0][0],
         warrants=db.q("SELECT COUNT(*) FROM warrants WHERE status='ACTIVE'")[0][0],
         warrant_list=rows("SELECT w.id,p.id pid,p.first,p.last,w.type,w.issued,w.description FROM warrants w"
@@ -138,15 +140,20 @@ def search(s, d):
     q = str(d.get("q", "")).strip()
     if not q:
         raise ValueError("Enter something to search for")
-    t = f"%{q}%"
+    # Escape backslash first so later escapes are not doubled.
+    t = "%" + q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
     ppl = rows("SELECT p.id,p.first,p.last,p.dob,p.address,p.sex,"
                "(SELECT COUNT(*) FROM warrants w WHERE w.person_id=p.id AND w.status='ACTIVE') warrants FROM persons p"
-               " WHERE p.first LIKE ? OR p.last LIKE ? OR p.aliases LIKE ? OR p.dob LIKE ? OR p.first||' '||p.last LIKE ?"
-               " OR p.address LIKE ? OR p.id IN (SELECT person_id FROM offenses WHERE charge LIKE ?) LIMIT 50", (t,) * 7)
+               " WHERE p.deleted=0 AND (p.first LIKE ? ESCAPE '\\' OR p.last LIKE ? ESCAPE '\\'"
+               " OR p.aliases LIKE ? ESCAPE '\\' OR p.dob LIKE ? ESCAPE '\\' OR p.first||' '||p.last LIKE ? ESCAPE '\\'"
+               " OR p.address LIKE ? ESCAPE '\\' OR p.id IN (SELECT person_id FROM offenses WHERE charge LIKE ? ESCAPE '\\'))"
+               " LIMIT 50", (t,) * 7)
     veh = rows("SELECT v.*,p.first,p.last FROM vehicles v LEFT JOIN persons p ON p.id=v.owner_id"
-               " WHERE v.plate LIKE ? OR v.make LIKE ? OR v.model LIKE ? OR v.color||' '||v.make LIKE ? LIMIT 30", (t,) * 4)
-    cs = rows("SELECT id,title,type,status,location,tags FROM cases WHERE title LIKE ? OR summary LIKE ? OR tags LIKE ?"
-              " OR location LIKE ? OR type LIKE ? LIMIT 30", (t,) * 5)
+               " WHERE v.plate LIKE ? ESCAPE '\\' OR v.make LIKE ? ESCAPE '\\' OR v.model LIKE ? ESCAPE '\\'"
+               " OR v.color||' '||v.make LIKE ? ESCAPE '\\' LIMIT 30", (t,) * 4)
+    cs = rows("SELECT id,title,type,status,location,tags FROM cases WHERE title LIKE ? ESCAPE '\\'"
+              " OR summary LIKE ? ESCAPE '\\' OR tags LIKE ? ESCAPE '\\' OR location LIKE ? ESCAPE '\\'"
+              " OR type LIKE ? ESCAPE '\\' LIMIT 30", (t,) * 5)
     db.log(s["badge"], f"SEARCH '{q}' ({len(ppl)}p/{len(veh)}v/{len(cs)}c)")
     return dict(people=ppl, vehicles=veh, cases=cs)
 
@@ -155,7 +162,7 @@ def person(s, d):
     p = one("SELECT * FROM persons WHERE id=?", (d.get("id"),))
     pid = p["id"]
     db.log(s["badge"], f"VIEW person {pid}")
-    return dict(p=p, offenses=rows("SELECT * FROM offenses WHERE person_id=? ORDER BY date DESC", (pid,)),
+    return dict(p=p, offenses=rows("SELECT * FROM offenses WHERE person_id=? AND deleted=0 ORDER BY date DESC", (pid,)),
                 warrants=rows("SELECT * FROM warrants WHERE person_id=? ORDER BY issued DESC", (pid,)),
                 vehicles=rows("SELECT * FROM vehicles WHERE owner_id=?", (pid,)),
                 cases=rows("SELECT c.id,c.title,c.status,cs.role FROM case_subjects cs JOIN cases c ON c.id=cs.case_id"
@@ -172,6 +179,17 @@ def add_person(s, d):
     return dict(id=pid)
 
 
+def remove_person(s, d):
+    """Soft delete: hide a person from search and the dashboard count, or bring them back.
+    Nothing is erased, so their history stays available if they turn up in another case."""
+    need(s, "detective")
+    pid = one("SELECT id FROM persons WHERE id=?", (d.get("id"),))["id"]
+    restore = bool(d.get("restore"))
+    db.x("UPDATE persons SET deleted=? WHERE id=?", (0 if restore else 1, pid))
+    db.log(s["badge"], f"{'RESTORE' if restore else 'REMOVE'} person {pid}")
+    return dict(ok=1)
+
+
 def add_offense(s, d):
     pid = one("SELECT id FROM persons WHERE id=?", (d.get("person_id"),))["id"]
     date_, charge, disp = req(d, "date", "charge", "disposition")
@@ -184,11 +202,12 @@ def add_offense(s, d):
 def add_vehicle(s, d):
     pid = one("SELECT id FROM persons WHERE id=?", (d.get("person_id"),))["id"]
     plate, make, model, color = req(d, "plate", "make", "model", "color")
+    plate = "".join(plate.split()).upper()
     try:
-        db.x("INSERT INTO vehicles VALUES(?,?,?,?,?,NULL)", (plate.upper(), make, model, color, pid))
+        db.x("INSERT INTO vehicles VALUES(?,?,?,?,?,NULL)", (plate, make, model, color, pid))
     except sqlite3.IntegrityError:
         raise ValueError("That plate is already registered")
-    db.log(s["badge"], f"ADD vehicle {plate.upper()} -> person {pid}")
+    db.log(s["badge"], f"ADD vehicle {plate} -> person {pid}")
     return dict(ok=1)
 
 
@@ -196,8 +215,11 @@ def add_warrant(s, d):
     need(s, "detective")
     pid = one("SELECT id FROM persons WHERE id=?", (d.get("person_id"),))["id"]
     wtype, desc = req(d, "type", "description")
+    wtype = wtype.upper()
+    if wtype not in ("ARREST", "SEARCH", "BENCH"):
+        raise ValueError("Type must be ARREST, SEARCH or BENCH")
     wid = db.x("INSERT INTO warrants(person_id,type,issued,description,issued_by) VALUES(?,?,?,?,?)",
-               (pid, wtype.upper(), datetime.now().strftime("%Y-%m-%d"), desc, s["badge"])).lastrowid
+               (pid, wtype, datetime.now().strftime("%Y-%m-%d"), desc, s["badge"])).lastrowid
     db.log(s["badge"], f"ISSUE warrant {wid} person {pid}")
     return dict(id=wid)
 
@@ -225,7 +247,7 @@ def case(s, d):
     c = one("SELECT * FROM cases WHERE id=?", (d.get("id"),))
     db.log(s["badge"], f"VIEW case {c['id']}")
     return dict(c=c, notes=rows("SELECT * FROM case_notes WHERE case_id=? ORDER BY id DESC", (c["id"],)),
-                subjects=rows("SELECT p.id,p.first,p.last,p.dob,cs.role FROM case_subjects cs JOIN persons p"
+                subjects=rows("SELECT p.id,p.first,p.last,p.dob,p.deleted,cs.role FROM case_subjects cs JOIN persons p"
                               " ON p.id=cs.person_id WHERE cs.case_id=?", (c["id"],)))
 
 
@@ -259,10 +281,12 @@ def case_note(s, d):
 
 def close_case(s, d):
     need(s, "detective")
+    c = one("SELECT id, status FROM cases WHERE id=?", (d.get("case_id"),))
+    if c["status"] == "CLOSED":
+        raise ValueError("Case is already closed")
     (disp,) = req(d, "disposition")
-    if not db.x("UPDATE cases SET status='CLOSED', disposition=? WHERE id=?", (disp, d.get("case_id"))).rowcount:
-        raise KeyError("Record not found")
-    db.log(s["badge"], f"CLOSE case {d.get('case_id')}")
+    db.x("UPDATE cases SET status='CLOSED', disposition=? WHERE id=?", (disp, c["id"]))
+    db.log(s["badge"], f"CLOSE case {c['id']}")
     return dict(ok=1)
 
 
@@ -347,7 +371,8 @@ def add_user(s, d):
 
 
 ROUTES = {("GET", "/api/me"): lambda s, d: s, ("GET", "/api/stats"): stats, ("GET", "/api/search"): search,
-          ("GET", "/api/person"): person, ("POST", "/api/person"): add_person, ("POST", "/api/offense"): add_offense,
+          ("GET", "/api/person"): person, ("POST", "/api/person"): add_person, ("POST", "/api/person/remove"): remove_person,
+          ("POST", "/api/offense"): add_offense,
           ("POST", "/api/vehicle"): add_vehicle, ("POST", "/api/warrant"): add_warrant,
           ("POST", "/api/warrant/clear"): clear_warrant, ("GET", "/api/cases"): cases, ("GET", "/api/case"): case,
           ("POST", "/api/case"): add_case, ("POST", "/api/case/subject"): link_subject,
@@ -357,6 +382,8 @@ ROUTES = {("GET", "/api/me"): lambda s, d: s, ("GET", "/api/stats"): stats, ("GE
 
 
 class H(BaseHTTPRequestHandler):
+    timeout = 5  # Drop idle clients so single-threaded HTTPServer cannot stall.
+
     def log_message(self, *a):
         pass
 
@@ -382,15 +409,22 @@ class H(BaseHTTPRequestHandler):
         try:
             if m == "POST":
                 d = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
+                if not isinstance(d, dict):
+                    raise ValueError("JSON body must be an object")
             else:
                 d = {k: v[0] for k, v in parse_qs(u.query).items()}
             if u.path == "/api/login":
                 return self.reply(login(d))
             if u.path == "/api/setup":
                 return self.reply(do_setup(d) if m == "POST" else setup_status(None, d))
-            s = SESS.get(self.headers.get("X-Token", ""))
+            tok = self.headers.get("X-Token", "")
+            s = SESS.get(tok)
             if not s:
                 return self.reply({"error": "Sign in to continue"}, 401)
+            if (m, u.path) == ("POST", "/api/logout"):
+                SESS.pop(tok, None)
+                db.log(s["badge"], "LOGOUT")
+                return self.reply(dict(ok=1))
             fn = ROUTES.get((m, u.path))
             return self.reply(fn(s, d) if fn else {"error": "Not found"}, 200 if fn else 404)
         except Denied as e:

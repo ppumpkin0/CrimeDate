@@ -126,9 +126,9 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 let U=null,T=sessionStorage.getItem('t');
 const RANK={officer:0,detective:1,admin:2},can=r=>RANK[U.role]>=RANK[r];
 async function api(p,b){const r=await fetch('/api/'+p,{method:b?'POST':'GET',headers:{'Content-Type':'application/json','X-Token':T||''},body:b?JSON.stringify(b):undefined});
- const j=await r.json();if(!r.ok){if(r.status===401&&p!=='login')signout();throw new Error(j.error||'Request failed')}return j}
+ const j=await r.json();if(!r.ok){if(r.status===401&&p!=='login'&&p!=='logout')signout();throw new Error(j.error||'Request failed')}return j}
 function toast(m){let t=$('#toast');if(!t){t=document.createElement('div');t.id='toast';document.body.append(t)}t.textContent=m;t.hidden=false;clearTimeout(t.h);t.h=setTimeout(()=>t.hidden=true,3200)}
-const view=h=>{$('#view').innerHTML=h;window.scrollTo(0,0)};
+const view=h=>{if(!U)return;$('#view').innerHTML=h;window.scrollTo(0,0)}; /* signed out: a late reply must not redraw the page */
 const av=(p,sz=44)=>{const h=350+(p.id*37)%24-8,l=13+(p.id%5)*3;return `<span class="av" style="width:${sz}px;height:${sz}px;background:linear-gradient(135deg,hsl(${h} 55% ${l+9}%),hsl(${h} 60% ${l}%))"><svg viewBox="0 0 48 48" role="img" aria-label="Portrait placeholder"><circle cx="24" cy="17" r="8" fill="#000" opacity=".5"/><path d="M6 48c1-12 8-17 18-17s17 5 18 17z" fill="#000" opacity=".5"/></svg></span>`};
 const nm=p=>`${esc(p.last)}, ${esc(p.first)}`;
 const bars=l=>{const m=Math.max(1,...l.map(x=>x.n));return l.length?l.map(x=>`<div class="bar"><span>${esc(x.k)}</span><i style="--w:${x.n/m*100}%"></i><b>${x.n}</b></div>`).join(''):'<p class="empty">No data yet.</p>'};
@@ -166,14 +166,20 @@ async function dash(){const s=await api('stats'),h=new Date().getHours();
  <section class="card"><h2>Offenses by charge</h2>${bars(s.charges)}</section><section class="card"><h2>Cases by area</h2>${bars(s.areas)}</section></div>`)}
 
 async function vsearch(q){$('#q').value=q;const r=await api('search?q='+encodeURIComponent(q));
- const P=r.people.map(p=>`<a class="item" href="#/person/${p.id}">${av(p)}<div><span class="t">${nm(p)}</span><small>${esc(p.dob||'No DOB')} · ${esc(p.address||'No address')}</small></div><div class="end">${p.warrants?'<span class="chip red">WARRANT</span>':''}<small>ID ${p.id}</small></div></a>`).join('');
+ const P=r.people.map(p=>`<a class="item" data-w="${p.warrants?1:0}" href="#/person/${p.id}">${av(p)}<div><span class="t">${nm(p)}</span><small>${esc(p.dob||'No DOB')} · ${esc(p.address||'No address')}</small></div><div class="end">${p.warrants?'<span class="chip red">WARRANT</span>':''}<small>ID ${p.id}</small></div></a>`).join('');
  const V=r.vehicles.map(v=>`<a class="item" ${v.owner_id?`href="#/person/${v.owner_id}"`:''}><div><span class="t">${esc(v.plate)}</span><small>${esc(v.color)} ${esc(v.make)} ${esc(v.model)} · ${v.first?nm(v):'No owner'}</small></div><div class="end">${v.flag?`<span class="chip red">${esc(v.flag)}</span>`:''}</div></a>`).join('');
  const C=r.cases.map(c=>`<a class="item" href="#/case/${c.id}"><div><span class="t">${esc(c.title)}</span><small>${esc(c.type)} · ${esc(c.location)}</small>${tags(c.tags)}</div><div class="end">${st(c.status)}</div></a>`).join('');
- view(`<h1 style="margin-bottom:18px">Results for “${esc(q)}”</h1>${[['People',P],['Vehicles',V],['Cases',C]].map(([t,b])=>b?`<section class="card"><h2>${t}</h2>${b}</section>`:'').join('')||'<p class="empty">Nothing matched. Try a last name, a plate, or a charge.</p>'}`)}
+ const secs=[['People',P],['Vehicles',V],['Cases',C]].filter(([,b])=>b),pills=['All',...secs.map(([t])=>t),...(r.people.some(p=>p.warrants)?['Active warrant']:[])];
+ view(`<h1 style="margin-bottom:18px">Results for “${esc(q)}”</h1>${secs.length?`<div class="row" style="margin-bottom:16px">${pills.map((t,i)=>`<button class="pill ${i?'':'on'}" data-s="${t}">${t}</button>`).join('')}</div>`:''}${secs.map(([t,b])=>`<section class="card" data-sec="${t}"><h2>${t}</h2>${b}</section>`).join('')||'<p class="empty">Nothing matched. Try a last name, a plate, or a charge.</p>'}`);
+ /* filter: a pill shows one kind of result; "Active warrant" shows only people who have one */
+ $('#view').onclick=e=>{const s=e.target.dataset.s;if(!s)return;const w=s==='Active warrant';
+  document.querySelectorAll('#view .pill').forEach(b=>b.classList.toggle('on',b===e.target));
+  document.querySelectorAll('#view [data-sec]').forEach(x=>x.classList.toggle('hide',w?x.dataset.sec!=='People':s!=='All'&&x.dataset.sec!==s));
+  document.querySelectorAll('#view [data-w]').forEach(x=>x.classList.toggle('hide',w&&x.dataset.w==='0'))}}
 
 async function vperson(id){const r=await api('person?id='+id),p=r.p,aw=r.warrants.filter(w=>w.status==='ACTIVE').length,fl=r.vehicles.some(v=>v.flag);
- view(`<div class="card"><div class="row" style="gap:20px">${av(p,96)}<div style="flex:1;min-width:220px"><h1>${nm(p)}</h1><p style="color:var(--mute);margin:4px 0 8px">Subject #${p.id}${p.dob?` · ${esc(p.dob)} (age ${age(p.dob)})`:''}</p>${aw?'<span class="chip red">ACTIVE WARRANT</span>':''}${fl?'<span class="chip red">FLAGGED VEHICLE</span>':''}</div>
-  <div class="row"><button class="btn" data-a="offense">Add offense</button><button class="btn ghost" data-a="vehicle">Add vehicle</button>${can('detective')?'<button class="btn ghost" data-a="warrant">Issue warrant</button>':''}</div></div>
+ view(`<div class="card"><div class="row" style="gap:20px">${av(p,96)}<div style="flex:1;min-width:220px"><h1>${nm(p)}</h1><p style="color:var(--mute);margin:4px 0 8px">Subject #${p.id}${p.dob?` · ${esc(p.dob)} (age ${age(p.dob)})`:''}</p>${p.deleted?'<span class="chip amb">REMOVED</span>':''}${aw?'<span class="chip red">ACTIVE WARRANT</span>':''}${fl?'<span class="chip red">FLAGGED VEHICLE</span>':''}</div>
+  <div class="row"><button class="btn" data-a="offense">Add offense</button><button class="btn ghost" data-a="vehicle">Add vehicle</button>${can('detective')?`<button class="btn ghost" data-a="warrant">Issue warrant</button><button class="btn ghost" data-rm="${p.deleted?1:''}">${p.deleted?'Restore':'Remove'}</button>`:''}</div></div>
   <div class="facts" style="margin-top:20px">${[['Sex',p.sex],['Height',p.height],['Weight',p.weight],['Address',p.address],['Aliases',p.aliases],['Notes',p.notes]].map(([k,v])=>`<div><small>${k}</small>${esc(v)||'—'}</div>`).join('')}</div></div>
  <div class="grid2"><section class="card"><h2>Warrants</h2>${r.warrants.map(w=>`<div class="item"><div><span class="t">${esc(w.type)}</span><small>${esc(w.issued)} · ${esc(w.description)}</small></div><div class="end"><span class="chip ${w.status==='ACTIVE'?'red':'ok'}">${w.status}</span>${w.status==='ACTIVE'&&can('detective')?`<br><a href="#" data-clr="${w.id}" style="color:var(--red);font-size:.8rem">Mark served</a>`:''}</div></div>`).join('')||'<p class="empty">No warrants on file.</p>'}</section>
  <section class="card"><h2>Criminal history</h2>${r.offenses.map(o=>`<div class="item"><div><span class="t">${esc(o.charge)}</span><small>${esc(o.date)}</small></div><div class="end"><span class="chip">${esc(o.disposition)}</span></div></div>`).join('')||'<p class="empty">No offenses on file.</p>'}</section>
@@ -182,7 +188,9 @@ async function vperson(id){const r=await api('person?id='+id),p=r.p,aw=r.warrant
  const ex={person_id:p.id},re=()=>vperson(p.id);
  $('#view').onclick=e=>{const a=e.target.dataset.a,c=e.target.dataset.clr;
   if(a)ask({offense:'Add offense',vehicle:'Add vehicle',warrant:'Issue warrant'}[a],a,{...ex,__p:a},re);
-  if(c){e.preventDefault();api('warrant/clear',{id:c,status:'SERVED'}).then(re).catch(x=>toast(x.message))}}}
+  if(c){e.preventDefault();api('warrant/clear',{id:c,status:'SERVED'}).then(re).catch(x=>toast(x.message))}
+  const rm=e.target.dataset.rm; /* '' = remove, '1' = restore; a removed subject is hidden, not erased */
+  if(rm!==undefined)api('person/remove',{id:p.id,restore:!!rm}).then(()=>{toast(rm?'Restored':'Removed from search');re()}).catch(x=>toast(x.message))}}
 
 async function vcases(f=''){const l=await api('cases'+(f?'?status='+f:''));
  view(`<div class="row sp" style="margin-bottom:18px"><h1>Case files</h1><button class="btn" id="nc">Open new case</button></div><div class="row" style="margin-bottom:16px">${[['','All'],['OPEN','Open'],['CLOSED','Closed']].map(([v,t])=>`<button class="pill ${f===v?'on':''}" data-f="${v}">${t}</button>`).join('')}</div>
@@ -194,7 +202,7 @@ async function vcase(id){const [r,sim]=await Promise.all([api('case?id='+id),api
  view(`<div class="card"><div class="row sp"><div><h1>${esc(c.title)}</h1><p style="color:var(--mute);margin:4px 0 8px">C-${String(c.id).padStart(4,'0')} · ${esc(c.type)} · ${esc(c.location)} · opened ${esc(c.opened)} · lead ${esc(c.lead)}</p>${st(c.status)}${tags(c.tags)}</div>
   <div class="row"><button class="btn" data-a="subject">Link subject</button><button class="btn ghost" data-a="note">Add note</button>${c.status==='OPEN'&&can('detective')?'<button class="btn ghost" data-a="close">Close case</button>':''}</div></div>
   <p style="margin:16px 0 0;max-width:75ch">${esc(c.summary)}</p>${c.disposition?`<p><span class="chip ok">Disposition: ${esc(c.disposition)}</span></p>`:''}</div>
- <div class="split"><div><section class="card"><h2>Subjects</h2>${r.subjects.map(p=>`<a class="item" href="#/person/${p.id}">${av(p,40)}<div><span class="t">${nm(p)}</span><small>${esc(p.dob||'')}</small></div><div class="end"><span class="chip">${esc(p.role)}</span></div></a>`).join('')||'<p class="empty">No subjects linked yet. Use Link subject.</p>'}</section>
+ <div class="split"><div><section class="card"><h2>Subjects</h2>${r.subjects.map(p=>`<a class="item" href="#/person/${p.id}">${av(p,40)}<div><span class="t">${nm(p)}</span><small>${esc(p.dob||'')}</small></div><div class="end">${p.deleted?'<span class="chip amb">REMOVED</span>':''}<span class="chip">${esc(p.role)}</span></div></a>`).join('')||'<p class="empty">No subjects linked yet. Use Link subject.</p>'}</section>
   <section class="card"><h2>Case notes</h2>${r.notes.map(n=>`<div class="note"><small>${esc(n.ts)} · badge ${esc(n.badge)}</small><br>${esc(n.body)}</div>`).join('')||'<p class="empty">No notes yet.</p>'}</section></div>
  <section class="card"><h2>Similar cases</h2>${sim.map(s=>`<a class="item" href="#/case/${s.id}" style="align-items:flex-start"><div style="flex:1"><span class="t">${esc(s.title)}</span><div class="score"><i style="width:${s.score/mx*100}%"></i></div>${s.why.map(w=>`<span class="chip">${esc(w)}</span>`).join('')}</div><div class="end"><b>${s.score}</b></div></a>`).join('')||'<p class="empty">No similar cases yet. Add pattern tags and subjects to improve matching.</p>'}</section></div>`);
  const ex={case_id:c.id},re=()=>vcase(c.id);
@@ -217,7 +225,7 @@ async function route(){if(!U)return;const [,v='',a='']=location.hash.split('/');
  const m={'':dash,search:vsearch,person:vperson,cases:()=>vcases(),case:vcase,new:vnew,audit:vaudit,users:vusers};
  try{await (m[v]||dash)(decodeURIComponent(a))}catch(e){view(`<div class="card"><h1>Something went wrong</h1><p>${esc(e.message)}</p><a class="btn" href="#/">Back to dashboard</a></div>`)}}
 function enter(u){U=u;$('#login').classList.add('hide');$('#app').classList.remove('hide');$('#uname').textContent=u.name;$('#urole').textContent=u.role;$('#auditnav').classList.toggle('hide',!can('admin'));$('#usersnav').classList.toggle('hide',!can('admin'));route()}
-function signout(){sessionStorage.removeItem('t');T=null;U=null;$('#app').classList.add('hide');$('#login').classList.remove('hide')}
+function signout(){if(T)api('logout',{}).catch(()=>{});sessionStorage.removeItem('t');T=null;U=null;location.hash='';$('#view').innerHTML='';$('#badge').value=$('#pin').value=$('#q').value='';$('#lerr').textContent='';if($('#dlg').open)$('#dlg').close();$('#setupf').classList.add('hide');$('#lf').classList.remove('hide');$('#app').classList.add('hide');$('#login').classList.remove('hide')}
 $('#lf').onsubmit=async e=>{e.preventDefault();try{const r=await api('login',{badge:$('#badge').value.trim(),pin:$('#pin').value});T=r.token;sessionStorage.setItem('t',T);$('#pin').value='';$('#lerr').textContent='';enter(r)}catch(x){$('#lerr').textContent=x.message}};
 $('#out').onclick=e=>{e.preventDefault();signout()};
 $('#sf').onsubmit=e=>{e.preventDefault();const q=$('#q').value.trim();if(q)location.hash='#/search/'+encodeURIComponent(q)};

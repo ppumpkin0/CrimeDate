@@ -14,7 +14,6 @@ import urllib.request
 import mockdata
 from datetime import datetime, date
 
-from database import DB, ROLES, now
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DB_FILE = os.environ.get("CDATA_DB") or os.path.join(HERE, "cdata.db")
@@ -149,6 +148,9 @@ class C:
     G = "\033[92m"; Y = "\033[93m"; R = "\033[91m"; B = "\033[94m"
     D = "\033[2m"; BOLD = "\033[1m"; X = "\033[0m"
 
+
+def now():
+    return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
 def clear():
     os.system("cls" if os.name == "nt" else "clear")
