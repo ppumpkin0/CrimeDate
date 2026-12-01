@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beyond the Crime</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&family=IBM+Plex+Sans:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#070506;--panel:#120c0e;--panel2:#1b1115;--line:#2e1a1f;--red:#e0213a;--red2:#7a0f1e;--text:#f1e9e7;--mute:#a09194;--amber:#e5a53b;--ok:#4cc38a;
+--h:'Sora',system-ui,sans-serif;--b:'IBM Plex Sans',system-ui,sans-serif}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 var(--b)}
+h1,h2,h3{font-family:var(--h);margin:0;letter-spacing:-.01em}h1{font-size:1.7rem}h2{font-size:1rem;color:var(--mute);font-weight:600;margin-bottom:12px}
+a{color:inherit;text-decoration:none}button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.hide{display:none!important}
+/* login */
+#login{min-height:100vh;display:grid;place-items:center;padding:20px;background:radial-gradient(60% 50% at 50% 0,#4a0b16 0,transparent 70%),radial-gradient(40% 40% at 100% 100%,#2a0710 0,transparent 70%)}
+.lbox{width:100%;max-width:380px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:32px}
+.brand{font-family:var(--h);font-weight:700;font-size:1.5rem;display:flex;gap:10px;align-items:center}
+.brand i{width:14px;height:14px;background:var(--red);border-radius:3px;box-shadow:0 0 18px var(--red);display:block}
+.lbox p{color:var(--mute);margin:6px 0 22px}
+
+/* login backdrop */
+#login{position:relative;overflow:hidden}
+.scene{position:absolute;inset:0;pointer-events:none}
+.scene svg{position:absolute;inset:0;width:100%;height:100%;opacity:.7}
+.scene::after{content:"";position:absolute;inset:0;background:radial-gradient(55% 60% at 50% 50%,rgba(7,5,6,.85) 0,rgba(7,5,6,0) 100%)}
+.tape{position:absolute;left:-10%;width:120%;height:44px;display:flex;align-items:center;overflow:hidden;white-space:nowrap;opacity:.34;box-shadow:0 6px 18px rgba(0,0,0,.5)}
+.tape.a{top:17%;transform:rotate(-8deg);background:var(--amber);color:#120c0e;font:700 .95rem var(--h);letter-spacing:.14em}
+.tape.a span{padding-right:2.2em}
+.tape.b{bottom:15%;transform:rotate(6deg);background:repeating-linear-gradient(-45deg,var(--amber) 0 24px,#120c0e 24px 48px);opacity:.26}
+.lbox{position:relative;z-index:1;box-shadow:0 30px 80px rgba(0,0,0,.7),0 0 0 1px rgba(224,33,58,.12)}
+@media(max-width:860px){.tape{height:34px;font-size:.8rem}.scene svg{opacity:.45}}
+/* shell */
+#app{display:grid;grid-template-columns:230px 1fr;min-height:100vh}
+nav{border-right:1px solid var(--line);padding:22px 14px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh;background:#0a0709}
+nav .brand{padding:0 10px 20px;font-size:1.05rem;line-height:1.2}
+nav a{padding:10px 12px;border-radius:10px;color:var(--mute);display:flex;gap:10px;align-items:center}
+nav a:hover{background:var(--panel2);color:var(--text)}nav a.on{background:var(--red2);color:#fff}
+nav .me{margin-top:auto;padding:12px;border-top:1px solid var(--line);font-size:.85rem;color:var(--mute)}nav .me b{display:block;color:var(--text)}
+main{padding:24px 32px 60px;max-width:1280px;width:100%}
+.top{display:flex;gap:12px;margin-bottom:26px}
+.top input{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:13px 16px}
+.top input:focus{border-color:var(--red);outline:none}
+/* controls */
+.btn{background:var(--red);border:0;border-radius:10px;padding:10px 16px;font-weight:500;cursor:pointer}.btn:hover{background:#f03a52}
+.btn.ghost{background:transparent;border:1px solid var(--line)}.btn.ghost:hover{border-color:var(--red)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.sp{justify-content:space-between}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:16px}
+.grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}.grid2 .card{margin:0}
+.split{display:grid;grid-template-columns:1.6fr 1fr;gap:16px;align-items:start}.split>div>.card:last-child{margin-bottom:0}
+.hero{border:1px solid var(--line);border-radius:18px;padding:28px;margin-bottom:16px;background:radial-gradient(70% 140% at 0 0,#5a0c19 0,transparent 65%),var(--panel)}
+.hero p{margin:6px 0 0;color:var(--mute)}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:16px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}.tile b{font:700 2rem var(--h);display:block}.tile span{color:var(--mute);font-size:.85rem}
+.tile.hot b{color:var(--red)}
+.item{display:flex;gap:12px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}.item:first-of-type{border-top:0}
+a.item:hover{color:#fff}a.item:hover .t{color:var(--red)}.item .t{font-weight:500}.item small{color:var(--mute);display:block}.item .end{margin-left:auto;text-align:right}
+.chip{display:inline-block;font-size:.75rem;padding:2px 9px;border-radius:99px;border:1px solid var(--line);color:var(--mute);margin:2px 4px 2px 0}
+.chip.red{background:var(--red2);border-color:var(--red);color:#fff}.chip.amb{border-color:var(--amber);color:var(--amber)}.chip.ok{border-color:var(--ok);color:var(--ok)}
+.av{display:inline-grid;place-items:center;border-radius:12px;overflow:hidden;flex:none}.av svg{width:78%;height:78%}
+.bar{display:grid;grid-template-columns:110px 1fr 26px;gap:10px;align-items:center;margin:9px 0;font-size:.88rem}
+.bar i{height:8px;border-radius:9px;background:linear-gradient(90deg,var(--red2),var(--red));width:var(--w)}.bar b{text-align:right}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:14px}.facts small{color:var(--mute);display:block}
+.score{height:5px;border-radius:5px;background:var(--line);margin:6px 0}.score i{display:block;height:100%;background:var(--red);border-radius:5px}
+.note{border-left:2px solid var(--red);padding:2px 0 2px 12px;margin:12px 0}.note small{color:var(--mute)}
+.empty{color:var(--mute);padding:10px 0}
+.pill{padding:7px 14px;border-radius:99px;border:1px solid var(--line);cursor:pointer;background:none}.pill.on{background:var(--red2);border-color:var(--red)}
+table{width:100%;border-collapse:collapse;font-size:.88rem}td,th{padding:8px;text-align:left;border-top:1px solid var(--line)}th{color:var(--mute);font-weight:500}
+/* forms */
+dialog{background:var(--panel);color:var(--text);border:1px solid var(--red2);border-radius:16px;padding:26px;width:min(480px,94vw)}
+dialog::backdrop{background:rgba(0,0,0,.75)}
+label{display:block;margin:12px 0 4px;color:var(--mute);font-size:.85rem}
+input,select,textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:10px 12px}
+input:focus,select:focus,textarea:focus{border-color:var(--red);outline:none}
+#toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:var(--red2);border:1px solid var(--red);padding:10px 18px;border-radius:10px;z-index:9}
+.newgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}.newgrid button{text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px;cursor:pointer}
+.newgrid button:hover{border-color:var(--red)}.newgrid b{font:600 1.1rem var(--h);display:block}.newgrid span{color:var(--mute)}
+@media(max-width:860px){
+#app{grid-template-columns:1fr}nav{position:fixed;bottom:0;left:0;right:0;top:auto;height:auto;flex-direction:row;justify-content:space-around;padding:6px;z-index:5;border:0;border-top:1px solid var(--line)}
+nav .brand,nav .me{display:none}nav a{flex-direction:column;gap:0;font-size:.72rem;padding:6px 10px}
+main{padding:16px 16px 90px}.tiles{grid-template-columns:repeat(2,1fr)}.grid2,.split,.newgrid{grid-template-columns:1fr}.bar{grid-template-columns:90px 1fr 24px}}
+@media(prefers-reduced-motion:no-preference){.hero{animation:glow 1s ease-out}@keyframes glow{from{opacity:0}to{opacity:1}}}
+</style>
+</head>
+<body>
+<section id="login">
+  <div class="scene" aria-hidden="true"><div class="tape a"><span>CRIME SCENE · DO NOT CROSS</span><span>CRIME SCENE · DO NOT CROSS</span><span>CRIME SCENE · DO NOT CROSS</span><span>CRIME SCENE · DO NOT CROSS</span><span>CRIME SCENE · DO NOT CROSS</span><span>CRIME SCENE · DO NOT CROSS</span><span>CRIME SCENE · DO NOT CROSS</span><span>CRIME SCENE · DO NOT CROSS</span><span>CRIME SCENE · DO NOT CROSS</span><span>CRIME SCENE · DO NOT CROSS</span><span>CRIME SCENE · DO NOT CROSS</span><span>CRIME SCENE · DO NOT CROSS</span></div><div class="tape b"></div><svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><g stroke="#e0213a" stroke-width="1.6" opacity=".75" fill="none"><path d="M205 118 Q260 299 315 428"/><path d="M315 428 Q245 564 175 648"/><path d="M205 118 Q695 134 1185 98"/><path d="M175 648 Q650 679 1125 658"/><path d="M1185 98 Q1225 279 1265 408"/><path d="M1265 408 Q1195 559 1125 658"/><path d="M315 428 Q790 444 1265 408"/></g><g transform="translate(140 110) rotate(-6)"><rect width="130" height="160" fill="#1b1115" stroke="#3a2229"/><rect x="10" y="10" width="110" height="110" fill="hsl(350 45% 14%)"/><circle cx="65" cy="52" r="19" fill="#000" opacity=".55"/><path d="M26 120c2-26 18-38 39-38s37 12 39 38z" fill="#000" opacity=".55"/><text x="65" y="144" text-anchor="middle" fill="#a09194" font-size="13" font-family="IBM Plex Sans,sans-serif">Subject 07</text></g><g transform="translate(250 420) rotate(5)"><rect width="130" height="160" fill="#1b1115" stroke="#3a2229"/><rect x="10" y="10" width="110" height="110" fill="hsl(8 45% 14%)"/><circle cx="65" cy="52" r="19" fill="#000" opacity=".55"/><path d="M26 120c2-26 18-38 39-38s37 12 39 38z" fill="#000" opacity=".55"/><text x="65" y="144" text-anchor="middle" fill="#a09194" font-size="13" font-family="IBM Plex Sans,sans-serif">Unknown</text></g><g transform="translate(110 640) rotate(-4)"><rect width="130" height="160" fill="#1b1115" stroke="#3a2229"/><rect x="10" y="10" width="110" height="110" fill="hsl(355 45% 14%)"/><circle cx="65" cy="52" r="19" fill="#000" opacity=".55"/><path d="M26 120c2-26 18-38 39-38s37 12 39 38z" fill="#000" opacity=".55"/><text x="65" y="144" text-anchor="middle" fill="#a09194" font-size="13" font-family="IBM Plex Sans,sans-serif">Witness</text></g><g transform="translate(1120 90) rotate(5)"><rect width="130" height="160" fill="#1b1115" stroke="#3a2229"/><rect x="10" y="10" width="110" height="110" fill="hsl(2 45% 14%)"/><circle cx="65" cy="52" r="19" fill="#000" opacity=".55"/><path d="M26 120c2-26 18-38 39-38s37 12 39 38z" fill="#000" opacity=".55"/><text x="65" y="144" text-anchor="middle" fill="#a09194" font-size="13" font-family="IBM Plex Sans,sans-serif">Subject 12</text></g><g transform="translate(1200 400) rotate(-5)"><rect width="130" height="160" fill="#1b1115" stroke="#3a2229"/><rect x="10" y="10" width="110" height="110" fill="hsl(352 45% 14%)"/><circle cx="65" cy="52" r="19" fill="#000" opacity=".55"/><path d="M26 120c2-26 18-38 39-38s37 12 39 38z" fill="#000" opacity=".55"/><text x="65" y="144" text-anchor="middle" fill="#a09194" font-size="13" font-family="IBM Plex Sans,sans-serif">Person of interest</text></g><g transform="translate(1060 650) rotate(4)"><rect width="130" height="160" fill="#1b1115" stroke="#3a2229"/><rect x="10" y="10" width="110" height="110" fill="hsl(358 45% 14%)"/><circle cx="65" cy="52" r="19" fill="#000" opacity=".55"/><path d="M26 120c2-26 18-38 39-38s37 12 39 38z" fill="#000" opacity=".55"/><text x="65" y="144" text-anchor="middle" fill="#a09194" font-size="13" font-family="IBM Plex Sans,sans-serif">Victim</text></g><circle cx="205" cy="118" r="6" fill="#e0213a"/><circle cx="203" cy="116" r="2" fill="#ff8a98"/><circle cx="315" cy="428" r="6" fill="#e0213a"/><circle cx="313" cy="426" r="2" fill="#ff8a98"/><circle cx="175" cy="648" r="6" fill="#e0213a"/><circle cx="173" cy="646" r="2" fill="#ff8a98"/><circle cx="1185" cy="98" r="6" fill="#e0213a"/><circle cx="1183" cy="96" r="2" fill="#ff8a98"/><circle cx="1265" cy="408" r="6" fill="#e0213a"/><circle cx="1263" cy="406" r="2" fill="#ff8a98"/><circle cx="1125" cy="658" r="6" fill="#e0213a"/><circle cx="1123" cy="656" r="2" fill="#ff8a98"/><g font-family="IBM Plex Sans,sans-serif" font-size="14"><g transform="translate(420 150) rotate(-4)"><rect width="120" height="62" fill="#e5a53b" opacity=".85"/><text x="10" y="26" fill="#120c0e">Blue sedan?</text><text x="10" y="46" fill="#120c0e">Check plates</text></g><g transform="translate(770 740) rotate(3)"><rect width="130" height="62" fill="#e5a53b" opacity=".85"/><text x="10" y="26" fill="#120c0e">Same entry point</text><text x="10" y="46" fill="#120c0e">as C-0004</text></g></g><g transform="translate(340 300)"><path d="M0 40 L16 0 L32 40z" fill="#e5a53b" opacity=".85"/><text x="16" y="34" text-anchor="middle" font-size="16" font-weight="700" fill="#120c0e" font-family="Sora,sans-serif">3</text></g><g transform="translate(1010 300)"><path d="M0 40 L16 0 L32 40z" fill="#e5a53b" opacity=".85"/><text x="16" y="34" text-anchor="middle" font-size="16" font-weight="700" fill="#120c0e" font-family="Sora,sans-serif">7</text></g><g transform="translate(560 850)"><path d="M0 40 L16 0 L32 40z" fill="#e5a53b" opacity=".85"/><text x="16" y="34" text-anchor="middle" font-size="16" font-weight="700" fill="#120c0e" font-family="Sora,sans-serif">12</text></g><g transform="translate(400 790)" fill="none" stroke="#e0213a" stroke-width="2" opacity=".55"><ellipse rx="8" ry="11" stroke-dasharray="30 5" transform="rotate(0)"/><ellipse rx="15" ry="20" stroke-dasharray="28 6" transform="rotate(9)"/><ellipse rx="22" ry="29" stroke-dasharray="26 7" transform="rotate(18)"/><ellipse rx="29" ry="38" stroke-dasharray="24 8" transform="rotate(27)"/><ellipse rx="36" ry="47" stroke-dasharray="22 9" transform="rotate(36)"/><ellipse rx="43" ry="56" stroke-dasharray="20 10" transform="rotate(45)"/><ellipse rx="50" ry="65" stroke-dasharray="18 11" transform="rotate(54)"/></g><g transform="translate(950 790)" fill="none" stroke="#a09194" stroke-width="5" opacity=".6"><circle r="42"/><circle r="34" stroke="#e0213a" stroke-width="1.5"/><path d="M30 30 L78 78" stroke-width="12" stroke-linecap="round"/></g></svg></div>
+  <form class="lbox" id="lf">
+    <div class="brand"><i></i>Beyond the Crime</div>
+    <p>Sign in to search records, review case files, and add new information.</p>
+    <label for="badge">Badge number</label><input id="badge" autocomplete="username" required>
+    <label for="pin">PIN</label><input id="pin" type="password" autocomplete="current-password" required>
+    <p id="lerr" style="color:var(--red);margin:12px 0 0" role="alert"></p>
+    <button class="btn" style="width:100%;margin-top:14px">Sign in</button>
+  </form>
+  <form class="lbox hide" id="setupf">
+    <div class="brand"><i></i>Beyond the Crime</div>
+    <p>Welcome. Create the first administrator account to get started. You'll use this badge number and PIN to sign in.</p>
+    <label for="sb">Badge number</label><input id="sb" autocomplete="off" required placeholder="e.g. 1001">
+    <label for="sn">Full name</label><input id="sn" autocomplete="name" required>
+    <label for="sp">PIN (4+ characters)</label><input id="sp" type="password" autocomplete="new-password" minlength="4" required>
+    <label for="sp2">Confirm PIN</label><input id="sp2" type="password" autocomplete="new-password" minlength="4" required>
+    <label style="display:flex;gap:10px;align-items:center;color:var(--text);margin-top:16px"><input id="sd" type="checkbox" checked style="width:auto"> Load fictional demo data</label>
+    <p id="serr" style="color:var(--red);margin:12px 0 0" role="alert"></p>
+    <button class="btn" style="width:100%;margin-top:14px">Create account</button>
+  </form>
+</section>
+<div id="app" class="hide">
+  <nav aria-label="Main">
+    <div class="brand"><i></i>Beyond the Crime</div>
+    <a href="#/" data-n="">⌂ Dashboard</a><a href="#/cases" data-n="cases">▤ Cases</a>
+    <a href="#/new" data-n="new">＋ New entry</a><a href="#/users" data-n="users" id="usersnav">☻ Accounts</a><a href="#/audit" data-n="audit" id="auditnav">◉ Audit log</a>
+    <div class="me"><b id="uname"></b><span id="urole"></span> · <a href="#" id="out" style="color:var(--red)">Sign out</a></div>
+  </nav>
+  <main>
+    <form class="top" id="sf" role="search"><input id="q" placeholder="Search names, aliases, DOB, plates, charges, cases…  (press /)" aria-label="Search"><button class="btn">Search</button></form>
+    <div id="view"></div>
+  </main>
+</div>
+<dialog id="dlg"><form id="df"><h3 id="dt"></h3><div id="dbody"></div><div class="row" style="margin-top:20px;justify-content:flex-end"><button type="button" class="btn ghost" id="dx">Cancel</button><button class="btn">Save</button></div><p id="derr" style="color:var(--red)" role="alert"></p></form></dialog>
+<script>
+const $=(s,e=document)=>e.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let U=null,T=sessionStorage.getItem('t');
+const RANK={officer:0,detective:1,admin:2},can=r=>RANK[U.role]>=RANK[r];
+async function api(p,b){const r=await fetch('/api/'+p,{method:b?'POST':'GET',headers:{'Content-Type':'application/json','X-Token':T||''},body:b?JSON.stringify(b):undefined});
+ const j=await r.json();if(!r.ok){if(r.status===401&&p!=='login')signout();throw new Error(j.error||'Request failed')}return j}
+function toast(m){let t=$('#toast');if(!t){t=document.createElement('div');t.id='toast';document.body.append(t)}t.textContent=m;t.hidden=false;clearTimeout(t.h);t.h=setTimeout(()=>t.hidden=true,3200)}
+const view=h=>{$('#view').innerHTML=h;window.scrollTo(0,0)};
+const av=(p,sz=44)=>{const h=350+(p.id*37)%24-8,l=13+(p.id%5)*3;return `<span class="av" style="width:${sz}px;height:${sz}px;background:linear-gradient(135deg,hsl(${h} 55% ${l+9}%),hsl(${h} 60% ${l}%))"><svg viewBox="0 0 48 48" role="img" aria-label="Portrait placeholder"><circle cx="24" cy="17" r="8" fill="#000" opacity=".5"/><path d="M6 48c1-12 8-17 18-17s17 5 18 17z" fill="#000" opacity=".5"/></svg></span>`};
+const nm=p=>`${esc(p.last)}, ${esc(p.first)}`;
+const bars=l=>{const m=Math.max(1,...l.map(x=>x.n));return l.length?l.map(x=>`<div class="bar"><span>${esc(x.k)}</span><i style="--w:${x.n/m*100}%"></i><b>${x.n}</b></div>`).join(''):'<p class="empty">No data yet.</p>'};
+const st=s=>`<span class="chip ${s==='OPEN'?'amb':'ok'}">${esc(s)}</span>`;
+const tags=t=>(t||'').split(',').filter(Boolean).map(x=>`<span class="chip">${esc(x)}</span>`).join('');
+const age=d=>d?Math.floor((Date.now()-new Date(d))/31557600000):'';
+
+/* forms */
+const F={
+ person:[['first','First name',0,1],['last','Last name',0,1],['dob','Date of birth','date'],['sex','Sex',['M','F','X']],['height','Height'],['weight','Weight'],['address','Address'],['aliases','Aliases'],['notes','Notes','area']],
+ offense:[['date','Date','date',1],['charge','Charge',0,1],['disposition','Disposition',['Pending','Convicted - fine','Convicted - probation','Convicted - prison','Dismissed','Acquitted'],1]],
+ vehicle:[['plate','Plate',0,1],['make','Make',0,1],['model','Model',0,1],['color','Color',0,1]],
+ warrant:[['type','Type',['ARREST','SEARCH','BENCH'],1],['description','Description','area',1]],
+ case:[['title','Title',0,1],['type','Offense type',['Burglary','Petty theft','Vandalism','Fraud','Assault','Reckless driving','DUI','Other'],1],['location','Area (town)',0,1],['tags','Pattern tags (comma separated)',0,0,'e.g. night, forced-entry, blue-sedan'],['summary','Summary','area',1]],
+ subject:[['person_id','Subject ID (shown on their profile)','number',1],['role','Role',['suspect','victim','witness','person of interest'],1]],
+ note:[['body','Note','area',1]],
+ user:[['badge','Badge number',0,1],['name','Full name',0,1],['role','Role',['officer','detective','admin'],1],['pin','PIN (4+ characters)','password',1]],
+ close:[['disposition','Disposition',['Arrest made','Unfounded','Referred to prosecutor','Inactive - no leads'],1]]};
+function ask(title,key,extra,done){
+ $('#dt').textContent=title;$('#derr').textContent='';
+ $('#dbody').innerHTML=F[key].map(([n,l,t,r,ph])=>{const id='f_'+n,req=r?'required':'';
+  const c=Array.isArray(t)?`<select id="${id}" name="${n}" ${req}>${t.map(o=>`<option>${o}</option>`).join('')}</select>`:t==='area'?`<textarea id="${id}" name="${n}" rows="3" ${req}></textarea>`:`<input id="${id}" name="${n}" type="${t||'text'}" ${req} placeholder="${ph||''}">`;
+  return `<label for="${id}">${l}${r?' *':''}</label>${c}`}).join('');
+ $('#df').onsubmit=async e=>{e.preventDefault();const d={...extra,...Object.fromEntries(new FormData(e.target))};
+  try{const r=await api(extra.__p,d);$('#dlg').close();toast('Saved');done(r)}catch(x){$('#derr').textContent=x.message}};
+ $('#dlg').showModal()}
+$('#dx').onclick=()=>$('#dlg').close();
+
+/* views */
+async function dash(){const s=await api('stats'),h=new Date().getHours();
+ view(`<div class="hero"><h1>Good ${h<12?'morning':h<18?'afternoon':'evening'}, ${esc(U.name.split(' ')[0])}</h1><p>${s.open_cases} open cases and ${s.warrants} active warrants need eyes today.</p></div>
+ <div class="tiles"><div class="tile"><b>${s.people}</b><span>Subjects</span></div><div class="tile"><b>${s.open_cases}</b><span>Open cases</span></div><div class="tile hot"><b>${s.warrants}</b><span>Active warrants</span></div><div class="tile"><b>${s.vehicles}</b><span>Vehicles</span></div></div>
+ <div class="grid2"><section class="card"><h2>Active warrants</h2>${s.warrant_list.map(w=>`<a class="item" href="#/person/${w.pid}">${av({id:w.pid},38)}<div><span class="t">${nm(w)}</span><small>${esc(w.description)}</small></div><div class="end"><span class="chip red">${esc(w.type)}</span><small>${esc(w.issued)}</small></div></a>`).join('')||'<p class="empty">No active warrants.</p>'}</section>
+ <section class="card"><h2>Recent cases</h2>${s.recent.map(c=>`<a class="item" href="#/case/${c.id}"><div><span class="t">${esc(c.title)}</span><small>${esc(c.location)} · ${esc(c.opened)}</small></div><div class="end">${st(c.status)}</div></a>`).join('')||'<p class="empty">No cases yet. Open one from New entry.</p>'}</section>
+ <section class="card"><h2>Offenses by charge</h2>${bars(s.charges)}</section><section class="card"><h2>Cases by area</h2>${bars(s.areas)}</section></div>`)}
+
+async function vsearch(q){$('#q').value=q;const r=await api('search?q='+encodeURIComponent(q));
+ const P=r.people.map(p=>`<a class="item" href="#/person/${p.id}">${av(p)}<div><span class="t">${nm(p)}</span><small>${esc(p.dob||'No DOB')} · ${esc(p.address||'No address')}</small></div><div class="end">${p.warrants?'<span class="chip red">WARRANT</span>':''}<small>ID ${p.id}</small></div></a>`).join('');
+ const V=r.vehicles.map(v=>`<a class="item" ${v.owner_id?`href="#/person/${v.owner_id}"`:''}><div><span class="t">${esc(v.plate)}</span><small>${esc(v.color)} ${esc(v.make)} ${esc(v.model)} · ${v.first?nm(v):'No owner'}</small></div><div class="end">${v.flag?`<span class="chip red">${esc(v.flag)}</span>`:''}</div></a>`).join('');
+ const C=r.cases.map(c=>`<a class="item" href="#/case/${c.id}"><div><span class="t">${esc(c.title)}</span><small>${esc(c.type)} · ${esc(c.location)}</small>${tags(c.tags)}</div><div class="end">${st(c.status)}</div></a>`).join('');
+ view(`<h1 style="margin-bottom:18px">Results for “${esc(q)}”</h1>${[['People',P],['Vehicles',V],['Cases',C]].map(([t,b])=>b?`<section class="card"><h2>${t}</h2>${b}</section>`:'').join('')||'<p class="empty">Nothing matched. Try a last name, a plate, or a charge.</p>'}`)}
+
+async function vperson(id){const r=await api('person?id='+id),p=r.p,aw=r.warrants.filter(w=>w.status==='ACTIVE').length,fl=r.vehicles.some(v=>v.flag);
+ view(`<div class="card"><div class="row" style="gap:20px">${av(p,96)}<div style="flex:1;min-width:220px"><h1>${nm(p)}</h1><p style="color:var(--mute);margin:4px 0 8px">Subject #${p.id}${p.dob?` · ${esc(p.dob)} (age ${age(p.dob)})`:''}</p>${aw?'<span class="chip red">ACTIVE WARRANT</span>':''}${fl?'<span class="chip red">FLAGGED VEHICLE</span>':''}</div>
+  <div class="row"><button class="btn" data-a="offense">Add offense</button><button class="btn ghost" data-a="vehicle">Add vehicle</button>${can('detective')?'<button class="btn ghost" data-a="warrant">Issue warrant</button>':''}</div></div>
+  <div class="facts" style="margin-top:20px">${[['Sex',p.sex],['Height',p.height],['Weight',p.weight],['Address',p.address],['Aliases',p.aliases],['Notes',p.notes]].map(([k,v])=>`<div><small>${k}</small>${esc(v)||'—'}</div>`).join('')}</div></div>
+ <div class="grid2"><section class="card"><h2>Warrants</h2>${r.warrants.map(w=>`<div class="item"><div><span class="t">${esc(w.type)}</span><small>${esc(w.issued)} · ${esc(w.description)}</small></div><div class="end"><span class="chip ${w.status==='ACTIVE'?'red':'ok'}">${w.status}</span>${w.status==='ACTIVE'&&can('detective')?`<br><a href="#" data-clr="${w.id}" style="color:var(--red);font-size:.8rem">Mark served</a>`:''}</div></div>`).join('')||'<p class="empty">No warrants on file.</p>'}</section>
+ <section class="card"><h2>Criminal history</h2>${r.offenses.map(o=>`<div class="item"><div><span class="t">${esc(o.charge)}</span><small>${esc(o.date)}</small></div><div class="end"><span class="chip">${esc(o.disposition)}</span></div></div>`).join('')||'<p class="empty">No offenses on file.</p>'}</section>
+ <section class="card"><h2>Vehicles</h2>${r.vehicles.map(v=>`<div class="item"><div><span class="t">${esc(v.plate)}</span><small>${esc(v.color)} ${esc(v.make)} ${esc(v.model)}</small></div><div class="end">${v.flag?`<span class="chip red">${esc(v.flag)}</span>`:''}</div></div>`).join('')||'<p class="empty">No registered vehicles.</p>'}</section>
+ <section class="card"><h2>Linked cases</h2>${r.cases.map(c=>`<a class="item" href="#/case/${c.id}"><div><span class="t">${esc(c.title)}</span><small>${esc(c.role)}</small></div><div class="end">${st(c.status)}</div></a>`).join('')||'<p class="empty">Not linked to any case.</p>'}</section></div>`);
+ const ex={person_id:p.id},re=()=>vperson(p.id);
+ $('#view').onclick=e=>{const a=e.target.dataset.a,c=e.target.dataset.clr;
+  if(a)ask({offense:'Add offense',vehicle:'Add vehicle',warrant:'Issue warrant'}[a],a,{...ex,__p:a},re);
+  if(c){e.preventDefault();api('warrant/clear',{id:c,status:'SERVED'}).then(re).catch(x=>toast(x.message))}}}
+
+async function vcases(f=''){const l=await api('cases'+(f?'?status='+f:''));
+ view(`<div class="row sp" style="margin-bottom:18px"><h1>Case files</h1><button class="btn" id="nc">Open new case</button></div><div class="row" style="margin-bottom:16px">${[['','All'],['OPEN','Open'],['CLOSED','Closed']].map(([v,t])=>`<button class="pill ${f===v?'on':''}" data-f="${v}">${t}</button>`).join('')}</div>
+ <div class="card">${l.map(c=>`<a class="item" href="#/case/${c.id}"><div><span class="t">${esc(c.title)}</span><small>C-${String(c.id).padStart(4,'0')} · ${esc(c.type)} · ${esc(c.location)} · ${c.subjects} subjects</small>${tags(c.tags)}</div><div class="end">${st(c.status)}<small>${esc(c.opened)}</small></div></a>`).join('')||'<p class="empty">No cases here yet.</p>'}</div>`);
+ $('#nc').onclick=()=>ask('Open new case','case',{__p:'case'},r=>location.hash='#/case/'+r.id);
+ $('#view').onclick=e=>{if(e.target.dataset.f!==undefined)vcases(e.target.dataset.f)}}
+
+async function vcase(id){const [r,sim]=await Promise.all([api('case?id='+id),api('similar?id='+id)]),c=r.c,mx=Math.max(1,...sim.map(x=>x.score));
+ view(`<div class="card"><div class="row sp"><div><h1>${esc(c.title)}</h1><p style="color:var(--mute);margin:4px 0 8px">C-${String(c.id).padStart(4,'0')} · ${esc(c.type)} · ${esc(c.location)} · opened ${esc(c.opened)} · lead ${esc(c.lead)}</p>${st(c.status)}${tags(c.tags)}</div>
+  <div class="row"><button class="btn" data-a="subject">Link subject</button><button class="btn ghost" data-a="note">Add note</button>${c.status==='OPEN'&&can('detective')?'<button class="btn ghost" data-a="close">Close case</button>':''}</div></div>
+  <p style="margin:16px 0 0;max-width:75ch">${esc(c.summary)}</p>${c.disposition?`<p><span class="chip ok">Disposition: ${esc(c.disposition)}</span></p>`:''}</div>
+ <div class="split"><div><section class="card"><h2>Subjects</h2>${r.subjects.map(p=>`<a class="item" href="#/person/${p.id}">${av(p,40)}<div><span class="t">${nm(p)}</span><small>${esc(p.dob||'')}</small></div><div class="end"><span class="chip">${esc(p.role)}</span></div></a>`).join('')||'<p class="empty">No subjects linked yet. Use Link subject.</p>'}</section>
+  <section class="card"><h2>Case notes</h2>${r.notes.map(n=>`<div class="note"><small>${esc(n.ts)} · badge ${esc(n.badge)}</small><br>${esc(n.body)}</div>`).join('')||'<p class="empty">No notes yet.</p>'}</section></div>
+ <section class="card"><h2>Similar cases</h2>${sim.map(s=>`<a class="item" href="#/case/${s.id}" style="align-items:flex-start"><div style="flex:1"><span class="t">${esc(s.title)}</span><div class="score"><i style="width:${s.score/mx*100}%"></i></div>${s.why.map(w=>`<span class="chip">${esc(w)}</span>`).join('')}</div><div class="end"><b>${s.score}</b></div></a>`).join('')||'<p class="empty">No similar cases yet. Add pattern tags and subjects to improve matching.</p>'}</section></div>`);
+ const ex={case_id:c.id},re=()=>vcase(c.id);
+ $('#view').onclick=e=>{const a=e.target.dataset.a;if(a)ask({subject:'Link subject',note:'Add case note',close:'Close case'}[a],a,{...ex,__p:{subject:'case/subject',note:'case/note',close:'case/close'}[a]},re)}}
+
+function vnew(){view(`<h1 style="margin-bottom:18px">New entry</h1><div class="newgrid"><button data-k="person"><b>Register a subject</b><span>Add a person, then attach offenses and vehicles from their profile.</span></button><button data-k="case"><b>Open a case</b><span>Start a case file and tag its pattern so similar cases surface.</span></button></div>`);
+ $('#view').onclick=e=>{const k=e.target.closest('button')?.dataset.k;if(k==='person')ask('Register subject','person',{__p:'person'},r=>location.hash='#/person/'+r.id);if(k==='case')ask('Open new case','case',{__p:'case'},r=>location.hash='#/case/'+r.id)}}
+
+async function vusers(){const l=await api('users');
+ view(`<div class="row sp" style="margin-bottom:18px"><h1>Accounts</h1><button class="btn" id="nu">Add account</button></div>
+ <div class="card">${l.map(u=>`<div class="item"><div><span class="t">${esc(u.name)}</span><small>Badge ${esc(u.badge)}</small></div><div class="end"><span class="chip ${u.role==='admin'?'red':u.role==='detective'?'amb':''}">${esc(u.role)}</span></div></div>`).join('')}</div>
+ <div class="card"><h2>What each role can do</h2><p style="margin:0;color:var(--mute);max-width:75ch"><b style="color:var(--text)">Officer</b> searches records, enters data, opens cases and adds notes. <b style="color:var(--text)">Detective</b> also issues and clears warrants and closes cases. <b style="color:var(--text)">Admin</b> also creates accounts and reads the audit log.</p></div>`);
+ $('#nu').onclick=()=>ask('Add account','user',{__p:'users'},vusers)}
+
+async function vaudit(){const l=await api('audit');view(`<h1 style="margin-bottom:18px">Audit log</h1><div class="card" style="overflow-x:auto"><table><tr><th>Time</th><th>Badge</th><th>Action</th></tr>${l.map(a=>`<tr><td>${esc(a.ts)}</td><td>${esc(a.badge)}</td><td>${esc(a.action)}</td></tr>`).join('')}</table></div>`)}
+
+/* routing + session */
+async function route(){if(!U)return;const [,v='',a='']=location.hash.split('/');
+ document.querySelectorAll('nav a[data-n]').forEach(x=>x.classList.toggle('on',x.dataset.n===(v==='person'||v==='search'?'':v==='case'?'cases':v)));
+ const m={'':dash,search:vsearch,person:vperson,cases:()=>vcases(),case:vcase,new:vnew,audit:vaudit,users:vusers};
+ try{await (m[v]||dash)(decodeURIComponent(a))}catch(e){view(`<div class="card"><h1>Something went wrong</h1><p>${esc(e.message)}</p><a class="btn" href="#/">Back to dashboard</a></div>`)}}
+function enter(u){U=u;$('#login').classList.add('hide');$('#app').classList.remove('hide');$('#uname').textContent=u.name;$('#urole').textContent=u.role;$('#auditnav').classList.toggle('hide',!can('admin'));$('#usersnav').classList.toggle('hide',!can('admin'));route()}
+function signout(){sessionStorage.removeItem('t');T=null;U=null;$('#app').classList.add('hide');$('#login').classList.remove('hide')}
+$('#lf').onsubmit=async e=>{e.preventDefault();try{const r=await api('login',{badge:$('#badge').value.trim(),pin:$('#pin').value});T=r.token;sessionStorage.setItem('t',T);$('#pin').value='';$('#lerr').textContent='';enter(r)}catch(x){$('#lerr').textContent=x.message}};
+$('#out').onclick=e=>{e.preventDefault();signout()};
+$('#sf').onsubmit=e=>{e.preventDefault();const q=$('#q').value.trim();if(q)location.hash='#/search/'+encodeURIComponent(q)};
+addEventListener('hashchange',route);
+addEventListener('keydown',e=>{if(e.key==='/'&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)&&U){e.preventDefault();$('#q').focus()}});
+$('#setupf').onsubmit=async e=>{e.preventDefault();const pin=$('#sp').value;
+ if(pin!==$('#sp2').value){$('#serr').textContent='The two PINs do not match';return}
+ try{const r=await api('setup',{badge:$('#sb').value.trim(),name:$('#sn').value.trim(),pin,demo:$('#sd').checked});T=r.token;sessionStorage.setItem('t',T);$('#sp').value=$('#sp2').value='';enter(r)}catch(x){$('#serr').textContent=x.message}};
+(async()=>{try{const r=await api('setup');if(r.needs_setup){$('#lf').classList.add('hide');$('#setupf').classList.remove('hide');return}}catch(x){}
+ if(T)api('me').then(enter).catch(()=>{})})();
+</script>
+</body>
+</html>
